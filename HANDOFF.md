@@ -182,12 +182,45 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
   workouts, units, seeding, export round-trip). `HabitForgeUITests` gained a smoke suite and
   `ScreenshotTests`.
 
+### ✅ DONE — rest timer, quick add, onboarding (November 2026)
+
+- **Rest timer survives backgrounding.** `WorkoutViewModel` no longer counts ticks; it
+  stores `restEndsAt` and recomputes `restTimerSeconds` from an injectable `now` clock.
+  `refreshRestTimer` runs from the view model's 1 s `Timer` and again from
+  `ActiveWorkoutView` when `scenePhase` becomes active, so the countdown is right the
+  moment the app returns from the background or a locked screen, and it is testable
+  without sleeping. A natural completion bumps `restCompletedCount` and fires a haptic;
+  skipping or adjusting past zero does not.
+- **`Services/NotificationService.swift`** gained `RestTimerNotifying`
+  (`scheduleRestEnd(after:)` / `cancelRestEnd()`, identifier `"rest-timer"`) so the view
+  model can be unit-tested with a spy. The rest notification is *cancelled and
+  re-scheduled* on every adjust/skip/finish — never left stale.
+- **Global quick add moved into the dashboards.** The old `MainTabView` overlay FAB is
+  gone; `Components/QuickAddFAB.swift` is injected via a `\.showQuickAdd` environment
+  key (`.environment(\.showQuickAdd) { … }` in `MainTabView`), and each dashboard root renders
+  it as its own bottom-trailing overlay with `contentMargins` so it never covers the
+  last row. Sheets and pushed screens keep it out of the way automatically.
+- **`HabitRingView`** — a light haptic on every tap and a success haptic on completion, a real
+  `accessibilityLabel`/`accessibilityValue` on the ring, and VoiceOver custom actions
+  that mirror the long-press menu. The Progress card's expand control carries the
+  `habitProgressExpand` identifier.
+- **Onboarding** — `Views/Onboarding/OnboardingView.swift`, a four-page `TabView(.page)`
+  shown as a `fullScreenCover` from `MainTabView` until `AppSettings.hasCompletedOnboarding`
+  is set (Skip and Get Started both set it; there is no wrong answer). Existing installs
+  are migrated: if the key was never written and the store already holds a Habit, Todo
+  or Routine, it is set silently on launch. The notification-permission prompt is
+  deferred until onboarding finishes, so it never pops over the welcome.
+- **Tests** — new `RestTimerTests` suite (injectable clock + `SpyRestNotifier`), a
+  shared `XCUIApplication.launched(extraArguments:)` helper used by every UI test, a
+  `testOnboardingFlow` end-to-end, and `ScreenshotTests` now scrolls to the
+  `habitProgressExpand` control and fails instead of silently skipping.
+- **Hygiene** — version 1.1 (2); the stray tracked `xcuserdata` scheme-management plist
+  is gone from the index.
+
 ### 📋 NOT STARTED
 
 - Widgets (Home Screen / Lock Screen) and a watchOS companion.
-- Rest-timer notification while backgrounded.
 - JSON *import* to match the export.
-- Onboarding flow.
 - App Store assets, TestFlight, submission.
 
 ---
@@ -344,8 +377,9 @@ converts at the display and text-field boundary only. Never persist a converted 
    ($99/yr) program is active. Local notifications still work — they need no capability.
 
 5. **Notifications only appear when the app is backgrounded.** Test by saving a reminder
-   ~2 minutes out, then swiping the app away. Permission is requested in a `.task` on
-   `MainTabView`; the console prints `🔔 Notification permission granted: true`.
+   ~2 minutes out, then swiping the app away. Permission is requested once onboarding has
+   finished (or immediately when onboarding is not shown); the console prints
+   `🔔 Notification permission granted: true`.
 
 6. **`IOSurfaceClientSetSurfaceNotify failed e00002c7`** in the console is harmless
    simulator noise. Ignore it.
@@ -380,6 +414,11 @@ converts at the display and text-field boundary only. Never persist a converted 
 12. **UI tests always get a fresh app container** (even with parallel testing off, the
     runner may clone the device). Never write tests that assume existing routines or
     habits — create data through the UI first, as `WorkoutFlowUITests` does.
+    Every UI test launches through `XCUIApplication.launched(extraArguments:)`, which
+    passes `-settings.hasCompletedOnboarding YES` so the full-screen welcome cannot sit
+    on top of whatever is under test. Only the onboarding tests launch with `NO`.
+    `RestTimerNotifying` exists for the same reason in unit tests: inject a spy into
+    `WorkoutViewModel.restNotifier` instead of touching `UNUserNotificationCenter`.
 
 13. **SwiftUI TextField placeholders get rewritten by Form sections** — a
     `TextField("Routine name")` can surface as placeholder 'Name' in the accessibility
@@ -494,8 +533,6 @@ start a second session and confirm the PREVIOUS column shows the first session's
 - No per-set `setType` UI (warmup/drop set) — the field exists on the model.
 - Superset tags display on rows but do not yet auto-queue rest timers between paired
   exercises.
-- No rest-timer notification when the app is backgrounded (local-notifications hook is
-  the obvious future addition).
 
 ---
 
@@ -506,12 +543,9 @@ In rough order:
 1. **Widgets** — Home Screen and Lock Screen widgets for today's habit rings and the next
    workout. The most requested thing a tracker like this can have.
 2. **watchOS companion** — logging sets at the rack is the real use case.
-3. **Rest-timer notification** — the timer currently stops when the app backgrounds; a local
-   notification is the obvious fix and needs no capability.
-4. **JSON import** — the export format is versioned and documented; import is the other half.
-5. **Onboarding** — 3–4 screens explaining the three modules.
-6. **Reps-based PRs / estimated 1RM** — PRs are weight-only today, deliberately.
-7. **Ship** — paid developer account, App Store Connect listing, screenshots for 6.7"
+3. **JSON import** — the export format is versioned and documented; import is the other half.
+4. **Reps-based PRs / estimated 1RM** — PRs are weight-only today, deliberately.
+5. **Ship** — paid developer account, App Store Connect listing, screenshots for 6.7"
    and 6.5", privacy policy (easy: no data leaves the device), TestFlight, submit.
 
 ---

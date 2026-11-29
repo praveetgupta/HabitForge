@@ -31,9 +31,9 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 |---|---|---|---|
 | ![Habit tracker dashboard with progress rings](screenshots/habits.png) | ![GTD task manager sidebar](screenshots/todos.png) | ![Workout routines dashboard](screenshots/workouts.png) | ![Logging sets during a workout](screenshots/active-workout.png) |
 
-| Today | Workout progress | Settings |
-|---|---|---|
-| ![Today list with evening section](screenshots/today.png) | ![Volume chart and personal records](screenshots/workout-progress.png) | ![Settings with units and export](screenshots/settings.png) |
+| Today | Habit progress | Workout progress | Settings | Welcome |
+|---|---|---|---|---|
+| ![Today list with evening section](screenshots/today.png) | ![All-habits progress cards](screenshots/habit-progress.png) | ![Volume chart and personal records](screenshots/workout-progress.png) | ![Settings with units and export](screenshots/settings.png) | ![First-run welcome](screenshots/onboarding.png) |
 
 ## Features
 
@@ -70,7 +70,8 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 - **Weights auto-fill from your last session**, per set index, so progressive overload is the
   default rather than a memory exercise
 - Automatic **PR detection** with badges, running volume totals, and a per-set rest timer
-  with ±15s and skip
+  with ±15s and skip — it keeps counting while the app is in the background and notifies
+  you when rest is over
 - Post-session summary with mood, per-exercise weight and volume charts, session history
   grouped by month, and an 8-week volume trend
 
@@ -81,6 +82,7 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 - **Export everything to JSON** — a documented, readable format, because local-only data
   deserves a way out
 - Archive for retired habits and routines, with restore or permanent delete
+- A first-run welcome that explains the three modules — and only shows once
 - Accessibility labels throughout; VoiceOver can drive a whole workout
 
 ## Tech
@@ -169,7 +171,6 @@ swift Tools/make_icon.swift HabitForge/Assets.xcassets/AppIcon.appiconset/AppIco
 
 - [ ] Home Screen and Lock Screen widgets
 - [ ] Apple Watch companion for logging sets at the rack
-- [ ] Rest-timer notifications while the app is backgrounded
 - [ ] Reps-based PRs and estimated 1RM
 - [ ] JSON import to match the existing export
 - [ ] Optional iCloud sync (needs a paid developer account)
