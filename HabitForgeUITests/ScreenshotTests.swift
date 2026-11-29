@@ -21,18 +21,14 @@ final class ScreenshotTests: XCTestCase {
     /// its `"Complete set 1"` query matches five buttons instead of one. Resetting in
     /// teardown means it happens even when the capture above fails part-way through.
     override func tearDownWithError() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-HabitForgeResetStore"]
-        app.launch()
+        let app = XCUIApplication.launched(extraArguments: ["-HabitForgeResetStore"])
         _ = app.tabBars.firstMatch.waitForExistence(timeout: 30)
         Thread.sleep(forTimeInterval: 2)
         app.terminate()
     }
 
     private func launchWithDemoData() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments += ["-HabitForgeDemoData"]
-        app.launch()
+        let app = XCUIApplication.launched(extraArguments: ["-HabitForgeDemoData"])
         // The demo seed runs in a .task on first render; wait for the tab bar, then settle.
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30), "App never launched")
         Thread.sleep(forTimeInterval: 3)
@@ -59,17 +55,22 @@ final class ScreenshotTests: XCTestCase {
         tab(app, "Habits")
         capture(app, "01-habits")
 
-        // 2. All-habits progress, opened from the dashboard's expand control.
-        let expand = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS[c] 'expand' OR label CONTAINS[c] 'progress'")
-        ).firstMatch
-        if expand.waitForExistence(timeout: 3), expand.isHittable {
-            expand.tap()
-            Thread.sleep(forTimeInterval: 1.5)
-            capture(app, "02-habit-progress")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            Thread.sleep(forTimeInterval: 1)
+        // 2. All-habits progress, opened from the dashboard's expand control. The card
+        // sits below the fold — scroll until the button is on screen, then require it.
+        let expand = app.buttons["habitProgressExpand"]
+        var scrolls = 0
+        while !expand.isHittable && scrolls < 6 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            scrolls += 1
         }
+        XCTAssertTrue(expand.waitForExistence(timeout: 3), "Expand progress control missing")
+        XCTAssertTrue(expand.isHittable, "Expand progress control is not on screen")
+        expand.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        capture(app, "02-habit-progress")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        Thread.sleep(forTimeInterval: 1)
 
         // 3. Todos sidebar — the GTD lists, areas and projects.
         tab(app, "Todos")
@@ -132,5 +133,13 @@ final class ScreenshotTests: XCTestCase {
         // 8. Settings — units, appearance, export, archive.
         tab(app, "Settings")
         capture(app, "08-settings")
+    }
+
+    /// Separate launch: onboarding only shows when the flag is off.
+    @MainActor
+    func testCaptureOnboarding() throws {
+        let app = XCUIApplication.launched(extraArguments: ["-settings.hasCompletedOnboarding", "NO"])
+        XCTAssertTrue(app.staticTexts["Welcome to HabitForge"].waitForExistence(timeout: 10))
+        capture(app, "09-onboarding")
     }
 }

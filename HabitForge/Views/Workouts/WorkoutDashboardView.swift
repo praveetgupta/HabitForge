@@ -47,10 +47,16 @@ struct WorkoutDashboardView: View {
                             }
                             .padding()
                         }
+                        // Keep the last rows clear of the floating quick-add button.
+                        .contentMargins(.bottom, 88, for: .scrollContent)
                     }
                 } else {
                     ProgressView()
                 }
+            }
+            // Quick add floats on the root content, so pushed screens cover it.
+            .overlay(alignment: .bottomTrailing) {
+                QuickAddFAB()
             }
             .navigationTitle("Workouts")
             .toolbar {

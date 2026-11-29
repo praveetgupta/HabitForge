@@ -16,6 +16,8 @@ struct MainTabView: View {
     @State private var selectedTab: AppTab = .habits
     @State private var todoViewModel: TodoViewModel?
     @State private var showingGlobalQuickAdd = false
+    @State private var showingOnboarding = false
+    @State private var settings = AppSettings.shared
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -43,28 +45,10 @@ struct MainTabView: View {
                 }
                 .tag(AppTab.settings)
         }
-        .overlay(alignment: .bottomTrailing) {
-            // Global quick add — the Todos tab has its own per-view buttons, and on
-            // Settings the button only covered the rows without being a useful action.
-            // Bottom padding clears the tab bar (49pt + 34pt home indicator) so the
-            // button floats above it instead of covering the Settings icon.
-            if selectedTab == .habits || selectedTab == .workouts {
-                Button {
-                    showingGlobalQuickAdd = true
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 52))
-                        .foregroundStyle(.blue)
-                        .shadow(color: .blue.opacity(0.3), radius: 8, x: 0, y: 4)
-                }
-                // Distinct from the per-tab "+" in the toolbar (which adds a habit or a
-                // routine) — without this both read as plain "Add" to VoiceOver.
-                .accessibilityLabel("Quick add todo")
-                .accessibilityIdentifier("globalQuickAdd")
-                .padding(.trailing, 20)
-                .padding(.bottom, 64)
-            }
-        }
+        // The quick-add sheet stays owned here; the FAB itself lives on each dashboard's
+        // root content via `showQuickAdd` in the environment, so pushed screens cover it
+        // and it no longer floats over this tab's rows.
+        .environment(\.showQuickAdd) { showingGlobalQuickAdd = true }
         .sheet(isPresented: $showingGlobalQuickAdd) {
             // The view model is built up front, below. Creating it inside the button action
             // set `todoViewModel` and `showingGlobalQuickAdd` in the same frame, so this
@@ -72,14 +56,43 @@ struct MainTabView: View {
             // rule in HANDOFF gotcha #1, in a different disguise.
             QuickAddView(viewModel: quickAddViewModel(), defaultDestination: .inbox)
         }
+        // Onboarding sits above the tabs on first launch only. The system permission
+        // prompt must not pop over it, so notifications are asked for in onDismiss —
+        // or right away when there is no onboarding to show.
+        .fullScreenCover(isPresented: $showingOnboarding, onDismiss: {
+            Task { await requestNotificationPermission() }
+        }) {
+            OnboardingView()
+        }
         .task {
             if todoViewModel == nil {
                 todoViewModel = TodoViewModel(modelContext: modelContext)
             }
-            let granted = await NotificationService.shared.requestPermission()
-            if granted {
-                NotificationService.shared.rescheduleAllHabitReminders(habits: habitsForReminders)
+            markOnboardingDoneForExistingStores()
+            showingOnboarding = !settings.hasCompletedOnboarding
+            if !showingOnboarding {
+                await requestNotificationPermission()
             }
+        }
+    }
+
+    /// Installs that already have data never chose to skip onboarding — the key simply
+    /// did not exist before this version. Treat them as done so only true first runs
+    /// see the welcome pages.
+    private func markOnboardingDoneForExistingStores() {
+        guard !settings.onboardingWasEverDecided else { return }
+        let hasData = ((try? modelContext.fetchCount(FetchDescriptor<Habit>())) ?? 0) > 0
+            || ((try? modelContext.fetchCount(FetchDescriptor<Todo>())) ?? 0) > 0
+            || ((try? modelContext.fetchCount(FetchDescriptor<Routine>())) ?? 0) > 0
+        if hasData {
+            settings.hasCompletedOnboarding = true
+        }
+    }
+
+    private func requestNotificationPermission() async {
+        let granted = await NotificationService.shared.requestPermission()
+        if granted {
+            NotificationService.shared.rescheduleAllHabitReminders(habits: habitsForReminders)
         }
     }
 

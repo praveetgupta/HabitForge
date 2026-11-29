@@ -83,8 +83,7 @@ final class WorkoutFlowUITests: XCTestCase {
     }
 
     func testRestTimerAdjustAndSkip() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = XCUIApplication.launched()
         ensureRoutineExists(app)
         discardActiveSessionIfNeeded(app)
         startWorkout(app)
@@ -139,8 +138,7 @@ final class WorkoutFlowUITests: XCTestCase {
     }
 
     func testFinishWorkoutShowsSummaryAndHistory() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = XCUIApplication.launched()
         ensureRoutineExists(app)
         discardActiveSessionIfNeeded(app)
         startWorkout(app)

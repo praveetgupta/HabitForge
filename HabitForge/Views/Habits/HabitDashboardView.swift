@@ -15,6 +15,7 @@ struct HabitDashboardView: View {
     @State private var habitToEdit: Habit?
     @State private var navPath = NavigationPath()
     @State private var showingProgressDetail = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack(path: $navPath) {
@@ -45,10 +46,16 @@ struct HabitDashboardView: View {
                             .padding(.top, 12)
                             .padding(.bottom, 20)
                         }
+                        // Keep the last rows clear of the floating quick-add button.
+                        .contentMargins(.bottom, 88, for: .scrollContent)
                     }
                 } else {
                     ProgressView()
                 }
+            }
+            // Quick add floats on the root content, so pushed screens cover it.
+            .overlay(alignment: .bottomTrailing) {
+                QuickAddFAB()
             }
             .navigationTitle("Habits")
             .navigationBarTitleDisplayMode(.large)
@@ -144,6 +151,8 @@ struct HabitDashboardView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
+                // Fixed 120 pt ring — cap the type so big text cannot spill out of it.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .animation(.spring(response: 0.5, dampingFraction: 0.85), value: frac)
         }
@@ -174,6 +183,8 @@ struct HabitDashboardView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("habitProgressExpand")
+            .accessibilityLabel("Expand progress")
 
             HabitOverallGraphView(viewModel: vm, habits: queriedHabits, isCompact: true)
         }
@@ -188,11 +199,12 @@ struct HabitDashboardView: View {
     }
 
     private func habitGrid(vm: HabitViewModel) -> some View {
-        let columns = [
-            GridItem(.flexible(), spacing: 16),
-            GridItem(.flexible(), spacing: 16),
-            GridItem(.flexible(), spacing: 16)
-        ]
+        // Three columns hyphenate habit names ("Work-out") at accessibility sizes —
+        // drop to two so names stay whole.
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 16),
+            count: dynamicTypeSize.isAccessibilitySize ? 2 : 3
+        )
 
         return LazyVGrid(columns: columns, spacing: 20) {
             ForEach(queriedHabits, id: \.id) { habit in

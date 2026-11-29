@@ -12,6 +12,9 @@ struct HabitRingView: View {
     @State private var draftNote = ""
     @State private var showingActions = false
     @State private var ringScale: CGFloat = 1
+    /// Any change triggers the light tap haptic — increments even when the tap logs
+    /// nothing, because the tap itself is what deserves feedback.
+    @State private var tapTick = 0
 
     private var progress: Double {
         viewModel.progressFraction(habit, on: Date())
@@ -39,6 +42,22 @@ struct HabitRingView: View {
             return "\(curM)/\(tgtM)m"
         }
         return nil
+    }
+
+    /// What VoiceOver reads after the habit name — same states the ring shows visually.
+    private var ringAccessibilityValue: String {
+        if habit.isPaused { return "Paused" }
+        if isFullyComplete { return "Completed" }
+        if habit.tracksCount {
+            let cur = viewModel.entryForHabit(habit, on: Date())?.countValue ?? 0
+            return "\(cur) of \(max(habit.targetCountValue ?? 1, 1))"
+        }
+        if habit.tracksDuration {
+            let sec = viewModel.entryForHabit(habit, on: Date())?.durationSeconds ?? 0
+            let tgtM = max(1, (habit.targetDurationSeconds ?? 60) / 60)
+            return "\(sec / 60) of \(tgtM) minutes"
+        }
+        return "Not done"
     }
 
     var body: some View {
@@ -75,11 +94,15 @@ struct HabitRingView: View {
             .opacity(habit.isPaused ? 0.5 : 1)
             .onTapGesture {
                 playRingTapAnimation()
+                tapTick += 1
                 handleTap()
             }
             .onLongPressGesture(minimumDuration: 0.5) {
                 showingActions = true
             }
+            .sensoryFeedback(.impact(weight: .light), trigger: tapTick)
+            // Success only when the ring actually fills — un-tapping back down is not a win.
+            .sensoryFeedback(.success, trigger: progress) { _, new in new >= 1 }
 
             VStack(spacing: 2) {
                 Text(habit.name)
@@ -96,6 +119,26 @@ struct HabitRingView: View {
             .frame(minHeight: ringSubtitle == nil ? 32 : 40, alignment: .top)
         }
         .padding(.vertical, 6)
+        // One element: the emoji ring alone reads as an emoji to VoiceOver. The
+        // long-press dialog is unreachable via gesture, so its entries are mirrored
+        // as named accessibility actions.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(ringAccessibilityValue)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "View stats") { onViewStats() }
+        .accessibilityAction(named: "Edit") { onEdit() }
+        .accessibilityAction(named: "Add note") {
+            draftNote = viewModel.entryForHabit(habit, on: Date())?.note ?? ""
+            showNoteSheet = true
+        }
+        .accessibilityAction(named: habit.isPaused ? "Resume" : "Pause") {
+            if habit.isPaused {
+                viewModel.resumeHabit(habit)
+            } else {
+                viewModel.pauseHabit(habit)
+            }
+        }
         .confirmationDialog(habit.name, isPresented: $showingActions) {
             Button("Add note") {
                 draftNote = viewModel.entryForHabit(habit, on: Date())?.note ?? ""

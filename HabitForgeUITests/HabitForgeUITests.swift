@@ -12,9 +12,7 @@ final class HabitForgeUITests: XCTestCase {
     }
 
     private func launch() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launch()
-        return app
+        XCUIApplication.launched()
     }
 
     private func button(startingWith prefix: String, in app: XCUIApplication) -> XCUIElement {
@@ -130,5 +128,25 @@ final class HabitForgeUITests: XCTestCase {
                 || app.cells.containing(.staticText, identifier: "Inbox").firstMatch.exists,
             "Quick-added todo did not reach the Todos tab"
         )
+    }
+
+    @MainActor
+    func testOnboardingFlow() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-settings.hasCompletedOnboarding", "NO"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["Welcome to HabitForge"].waitForExistence(timeout: 10))
+        for _ in 0..<3 {
+            let next = app.buttons["Continue"]
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+        }
+        let getStarted = app.buttons["Get Started"]
+        XCTAssertTrue(getStarted.waitForExistence(timeout: 5))
+        getStarted.tap()
+
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Welcome to HabitForge"].exists)
     }
 }
