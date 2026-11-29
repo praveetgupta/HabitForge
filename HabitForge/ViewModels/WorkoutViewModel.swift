@@ -19,9 +19,18 @@ class WorkoutViewModel {
     var sessions: [WorkoutSession] = []
     var activeSession: WorkoutSession?
 
-    // Rest timer
+    // Rest timer. Date-based, not tick-counted: a suspended 1 s Timer cannot keep the
+    // countdown honest while the app is backgrounded, so `restEndsAt` is the truth and the
+    // display is always recomputed from it.
     var restTimerSeconds: Int = 0
     var restTimerRunning: Bool = false
+    private(set) var restEndsAt: Date?
+    /// Bumps only when a rest runs out on its own — never on skip, finish or adjust-to-zero.
+    /// The view hooks sensory feedback onto changes here.
+    private(set) var restCompletedCount = 0
+    /// Injectable clock so tests can advance time without sleeping.
+    var now: () -> Date = Date.init
+    var restNotifier: RestTimerNotifying = NotificationService.shared
     private var restTimer: Timer?
 
     init(modelContext: ModelContext) {
@@ -361,36 +370,54 @@ class WorkoutViewModel {
 
     func startRestTimer(seconds: Int) {
         guard seconds > 0 else { return }
+        restEndsAt = now().addingTimeInterval(TimeInterval(seconds))
         restTimerSeconds = seconds
         restTimerRunning = true
+        restNotifier.scheduleRestEnd(after: seconds)
         restTimer?.invalidate()
         restTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             // Resolve `self` here rather than inside the Task: capturing the weak var across
             // the concurrency boundary is an error under the Swift 6 language mode.
             guard let self else { return }
             Task { @MainActor in
-                self.tickRestTimer()
+                self.refreshRestTimer()
             }
         }
     }
 
-    @MainActor
-    private func tickRestTimer() {
-        guard restTimerSeconds > 1 else {
+    /// Recomputes the displayed countdown from `restEndsAt`. The wall clock keeps moving
+    /// while the app is suspended, so this also runs when the scene returns to .active —
+    /// a rest that ended in the background counts as completed the moment we notice.
+    func refreshRestTimer() {
+        guard restTimerRunning, let restEndsAt else { return }
+        let remaining = Int(ceil(restEndsAt.timeIntervalSince(now())))
+        if remaining > 0 {
+            restTimerSeconds = remaining
+        } else {
+            restCompletedCount += 1
             stopRestTimer()
-            return
         }
-        restTimerSeconds -= 1
     }
 
     func adjustRestTimer(by seconds: Int) {
-        restTimerSeconds = max(0, restTimerSeconds + seconds)
-        if restTimerSeconds == 0 { stopRestTimer() }
+        guard restTimerRunning, let end = restEndsAt else { return }
+        let newEnd = end.addingTimeInterval(TimeInterval(seconds))
+        let remaining = Int(ceil(newEnd.timeIntervalSince(now())))
+        guard remaining > 0 else {
+            // Adjusted past the end — that is a skip, not a completion.
+            stopRestTimer()
+            return
+        }
+        restEndsAt = newEnd
+        restTimerSeconds = remaining
+        restNotifier.scheduleRestEnd(after: remaining)
     }
 
     func stopRestTimer() {
+        restNotifier.cancelRestEnd()
         restTimer?.invalidate()
         restTimer = nil
+        restEndsAt = nil
         restTimerRunning = false
         restTimerSeconds = 0
     }

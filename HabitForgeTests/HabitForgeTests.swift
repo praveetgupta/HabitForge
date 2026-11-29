@@ -603,3 +603,94 @@ struct ExtensionTests {
         #expect(calendar.date(byAdding: .day, value: 1, to: Date())!.relativeDescription == "Tomorrow")
     }
 }
+
+// MARK: - Rest timer
+
+/// Records what the view model asks the notification layer to do.
+private final class SpyRestNotifier: RestTimerNotifying {
+    private(set) var scheduled: [Int] = []
+    private(set) var cancels = 0
+    var lastScheduled: Int? { scheduled.last }
+    func scheduleRestEnd(after seconds: Int) { scheduled.append(seconds) }
+    func cancelRestEnd() { cancels += 1 }
+}
+
+@Suite("Rest timer")
+@MainActor
+struct RestTimerTests {
+
+    private func makeViewModel() throws -> (WorkoutViewModel, SpyRestNotifier, () -> Date, (TimeInterval) -> Void) {
+        let context = try makeContext()
+        let viewModel = WorkoutViewModel(modelContext: context)
+        let spy = SpyRestNotifier()
+        viewModel.restNotifier = spy
+        var current = Date()
+        viewModel.now = { current }
+        return (viewModel, spy, { current }, { current += $0 })
+    }
+
+    @Test("Starting a rest shows the full time and schedules the notification")
+    func startSchedules() throws {
+        let (viewModel, spy, _, _) = try makeViewModel()
+        viewModel.startRestTimer(seconds: 90)
+        #expect(viewModel.restTimerRunning)
+        #expect(viewModel.restTimerSeconds == 90)
+        #expect(spy.lastScheduled == 90)
+    }
+
+    @Test("Halfway through, the countdown reflects elapsed time")
+    func countsDownFromClock() throws {
+        let (viewModel, _, _, advance) = try makeViewModel()
+        viewModel.startRestTimer(seconds: 90)
+        advance(30)
+        viewModel.refreshRestTimer()
+        #expect(viewModel.restTimerSeconds == 60)
+        #expect(viewModel.restTimerRunning)
+    }
+
+    @Test("Running out on its own stops the timer and counts a completion")
+    func expiryCounts() throws {
+        let (viewModel, spy, _, advance) = try makeViewModel()
+        viewModel.startRestTimer(seconds: 90)
+        advance(95)
+        viewModel.refreshRestTimer()
+        #expect(viewModel.restTimerRunning == false)
+        #expect(viewModel.restCompletedCount == 1)
+        #expect(spy.cancels >= 1)
+    }
+
+    @Test("Adjusting shifts the end and reschedules; adjusting past zero is a skip")
+    func adjustMovesEnd() throws {
+        let (viewModel, spy, _, _) = try makeViewModel()
+        viewModel.startRestTimer(seconds: 90)
+        viewModel.adjustRestTimer(by: 15)
+        #expect(viewModel.restTimerSeconds == 105)
+        #expect(spy.lastScheduled == 105)
+        viewModel.adjustRestTimer(by: -200)
+        #expect(viewModel.restTimerRunning == false)
+        #expect(viewModel.restCompletedCount == 0)
+    }
+
+    @Test("Skipping cancels the notification without counting a completion")
+    func skipCancels() throws {
+        let (viewModel, spy, _, _) = try makeViewModel()
+        viewModel.startRestTimer(seconds: 90)
+        viewModel.stopRestTimer()
+        #expect(spy.cancels >= 1)
+        #expect(viewModel.restCompletedCount == 0)
+    }
+
+    @Test("Finishing a workout kills a running rest")
+    func finishStopsRest() throws {
+        let context = try makeContext()
+        let viewModel = WorkoutViewModel(modelContext: context)
+        let spy = SpyRestNotifier()
+        viewModel.restNotifier = spy
+        viewModel.startEmptySession()
+        viewModel.startRestTimer(seconds: 90)
+        viewModel.finishSession()
+        #expect(viewModel.restTimerRunning == false)
+        #expect(spy.cancels >= 1)
+        #expect(viewModel.restCompletedCount == 0)
+    }
+}

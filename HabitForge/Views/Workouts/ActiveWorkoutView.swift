@@ -8,6 +8,7 @@ struct ActiveWorkoutView: View {
     var onFinish: (WorkoutSession?) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var settings = AppSettings.shared
     @State private var showingExercisePicker = false
     @State private var showingDiscardDialog = false
@@ -96,6 +97,14 @@ struct ActiveWorkoutView: View {
             }
         }
         .interactiveDismissDisabled()
+        // The rest countdown is date-based: recompute it the moment we come back
+        // so a rest that ran out in the background shows correctly.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { viewModel.refreshRestTimer() }
+        }
+        // A rest that runs out on its own — the haptic stands in for the notification,
+        // which stays silent while the app is frontmost.
+        .sensoryFeedback(.success, trigger: viewModel.restCompletedCount)
     }
 
     static func formatElapsed(_ interval: TimeInterval) -> String {

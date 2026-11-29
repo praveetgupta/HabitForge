@@ -124,3 +124,32 @@ extension NotificationService {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 }
+
+/// Anything that can warn the user their rest is over. `WorkoutViewModel` talks to this
+/// protocol rather than `UNUserNotificationCenter` directly, so tests can spy on it.
+protocol RestTimerNotifying {
+    func scheduleRestEnd(after seconds: Int)
+    func cancelRestEnd()
+}
+
+extension NotificationService: RestTimerNotifying {
+    /// One-shot notification for the end of a rest. Adding with the same identifier replaces
+    /// any pending rest request, so adjustments do not need a separate cancel first.
+    func scheduleRestEnd(after seconds: Int) {
+        let content = UNMutableNotificationContent()
+        content.title = "Rest over"
+        content.body = "Time for your next set."
+        content.sound = .default
+
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: TimeInterval(max(1, seconds)),
+            repeats: false
+        )
+        let request = UNNotificationRequest(identifier: "rest-timer", content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request)
+    }
+
+    func cancelRestEnd() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["rest-timer"])
+    }
+}
