@@ -40,7 +40,7 @@ struct HabitForgeApp: App {
     }
 }
 
-/// The single source of truth for which models the store holds. Kept here so tests can
+/// The schema for the models in the store. Kept here so tests can
 /// build an in-memory container with exactly the same schema.
 enum HabitForgeSchema {
     static let models: [any PersistentModel.Type] = [

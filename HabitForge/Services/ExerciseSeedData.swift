@@ -10,7 +10,7 @@ struct SeedExercise {
 
 /// Seed library inserted on first launch when `Exercise` count is 0.
 /// Muscle groups, equipment types and exercise types must match the string
-/// conventions in HANDOFF.md Section 5.
+/// conventions in DEVELOPMENT.md Section 5.
 enum ExerciseSeedData {
     static let muscleGroups = [
         "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Forearms",

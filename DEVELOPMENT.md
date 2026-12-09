@@ -1,18 +1,16 @@
-# HABITFORGE — PROJECT HANDOFF
+# HabitForge development notes
 
-> **Read this file first before touching any code.**
-> This file lives at the root of the Xcode project folder (next to `HabitForge.xcodeproj`).
-> It is the single source of truth for project state, conventions, and next steps.
->
-> **Snapshot date:** September 2026 (updated after the Settings, units, export and
-> open-source-release pass)
-> **Verify before trusting:** This document describes the state at handoff. Before making
-> changes, run `xcodebuild` (see Build section) and read the actual files. If this document
-> and the code disagree, **the code wins** — then update this file.
+Notes for anyone working on HabitForge: current state, conventions, build instructions, and
+mistakes that have already cost debugging time. Read the relevant part before changing an area
+you do not know.
+
+These notes are not a substitute for the code. Before making changes, run `xcodebuild` (see
+Build section) and read the actual files. If this document and the code disagree, the code is
+right — then update this file.
 
 ---
 
-## 1. WHAT THIS APP IS
+## 1. What this app is
 
 **HabitForge** is a native iOS app that merges three product categories into one:
 
@@ -32,7 +30,7 @@ subscription model.
 
 ---
 
-## 2. TECH STACK
+## 2. Tech stack
 
 | Layer | Technology | Status |
 |-------|-----------|--------|
@@ -57,9 +55,9 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
 
 ---
 
-## 3. CURRENT STATE
+## 3. Current state
 
-### ✅ DONE — Habits module (fully functional)
+### Habits module
 
 - Dashboard: overall "X of Y today" summary ring, then a 3-column grid of habit rings,
   then the overall progress graph at the bottom (in that vertical order).
@@ -77,7 +75,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
 - Local notification reminders — **verified working on device**.
 - Custom emoji: preset grid *plus* a free-text field so the iOS emoji keyboard works.
 
-### ✅ DONE — Todos module (fully functional)
+### Todos module
 
 - Full GTD flow: Inbox → Today → Upcoming → Anytime → Someday → Logbook (+ Trash).
 - Two-date model: `whenDate` (when you plan to start) vs `deadline` (hard due date).
@@ -87,7 +85,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
   (swipe-to-complete, context menus), its projects with progress rings, completed
   loose tasks, "Add Task" (Quick Add pre-assigned to the area), and "New Project in Area".
 - Project progress bars; headings as section dividers.
-- Quick Add ("magic plus") with destination chips: Inbox / Today / Evening / Tomorrow /
+- Quick Add with destination chips: Inbox / Today / Evening / Tomorrow /
   Next Week; return key saves and keeps focus for rapid entry with an "N added" counter.
 - Quick Add sheet uses `.presentationDetents([.medium, .large])` (fixed-height detent
   clipped the bottom bar — do not go back to `.height(...)`). A trailing
@@ -101,7 +99,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
 - Tags, priority flags (0–3), evening section in Today, swipe actions, drag-to-reorder,
   search across title/notes/tags, Logbook grouped by completion date.
 
-### ✅ DONE — Workouts module (implemented September 2026)
+### Workouts module (implemented September 2026)
 
 - **Exercise library seeding** — `Services/ExerciseSeedData.swift` inserts 88 exercises
   (12 muscle groups × Barbell/Dumbbell/Machine/Cable/Bodyweight/Kettlebell/Smith/Other)
@@ -117,7 +115,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
   rest timer with ±15s adjust and skip, `getExerciseHistory(for:limit:)`, `previousWeights`,
   `getLastWeight`, `recentPRSets`.
 - **WorkoutDashboardView** — resume banner when a session is in progress, routine cards
-  (long-press → edit/archive confirmation dialog, per handoff gotcha #2), Start Workout,
+  (long-press → edit/archive confirmation dialog, per gotcha #2), Start Workout,
   recent sessions, empty state with "New Routine" action. Toolbar: Progress (chart icon),
   "+" menu (New Routine / Empty Workout / History).
 - **CreateRoutineView** — create *and* edit (same view, optional `routine` param).
@@ -161,7 +159,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
   controls, and the discard button all carry labels; the global FAB is reachable as
   "Add". Extend this pattern to new controls.
 
-### ✅ DONE — Settings, units and data export (September 2026)
+### Settings, units and data export (September 2026)
 
 - **`Services/AppSettings.swift`** — `@Observable` singleton over `UserDefaults`:
   `weightUnit` (kg/lb), `appearance` (system/dark/light), `defaultRestSeconds`.
@@ -182,7 +180,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
   workouts, units, seeding, export round-trip). `HabitForgeUITests` gained a smoke suite and
   `ScreenshotTests`.
 
-### ✅ DONE — rest timer, quick add, onboarding (November 2026)
+### Rest timer, quick add, onboarding (November 2026)
 
 - **Rest timer survives backgrounding.** `WorkoutViewModel` no longer counts ticks; it
   stores `restEndsAt` and recomputes `restTimerSeconds` from an injectable `now` clock.
@@ -217,7 +215,7 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
 - **Hygiene** — version 1.1 (2); the stray tracked `xcuserdata` scheme-management plist
   is gone from the index.
 
-### 📋 NOT STARTED
+### Not started
 
 - Widgets (Home Screen / Lock Screen) and a watchOS companion.
 - JSON *import* to match the export.
@@ -225,89 +223,32 @@ were deleted in September 2026 — they were never wired up, and a non-functiona
 
 ---
 
-## 4. FILE MAP
+## 4. File map
 
 ```
 HabitForge/
-├── App/
-│   ├── HabitForgeApp.swift        @main; builds the ModelContainer explicitly from
-│   │                              HabitForgeSchema and seeds against its mainContext;
-│   │                              applies the appearance preference
-│   └── MainTabView.swift          4 tabs (tagged AppTab enum); global Quick Add FAB
-│                                  on non-Todos tabs; habit reminder rescheduling
-│
-├── Models/                        SwiftData @Model classes — 14 total
-│   ├── Habit.swift                habitType/frequency stored as String, not enum
-│   ├── HabitEntry.swift           one per habit per day; duration/count/note/mood
-│   ├── Todo.swift                 status/priority as String/Int; when vs deadline
-│   ├── ChecklistItem.swift
-│   ├── Area.swift
-│   ├── Project.swift              has computed progressFraction
-│   ├── ProjectHeading.swift
-│   ├── Tag.swift
-│   ├── Routine.swift              workout template
-│   ├── Exercise.swift             library entry; tracks PRs
-│   ├── RoutineExercise.swift      exercise + defaults inside a routine
-│   ├── WorkoutSession.swift       a logged workout
-│   ├── PerformedExercise.swift    an exercise as performed in a session
-│   └── PerformedSet.swift         one set: reps, weight, type, isPR
-│
-├── ViewModels/
-│   ├── HabitViewModel.swift       COMPLETE
-│   ├── TodoViewModel.swift        COMPLETE
-│   ├── WorkoutViewModel.swift     COMPLETE
-│   └── AuthViewModel.swift        STUB
-│
+├── HabitForgeApp.swift       @main; owns the model container, seeding and appearance
+├── App/                      MainTabView and the global quick-add wiring
+├── Models/                   SwiftData @Model classes
+├── ViewModels/               HabitViewModel, TodoViewModel, WorkoutViewModel
 ├── Views/
-│   ├── Habits/                    COMPLETE
-│   │   HabitDashboardView, HabitRingView, HabitDetailView, AddHabitView,
-│   │   HabitCalendarView, HabitChartView, HabitTimerView, HabitOverallGraphView
-│   ├── Todos/                     COMPLETE
-│   │   TodoSidebarView, TodayView, InboxView, UpcomingView, AnytimeView,
-│   │   SomedayView, LogbookView, AreaView, TodoDetailView, QuickAddView,
-│   │   ProjectView, TodoRowView
-│   │   (+ shared: ScheduleTodoSheet, ProjectPickerSheet, TagPickerSheet,
-│   │   TodoContextMenu — defined inside QuickAddView.swift)
-│   ├── Workouts/                  COMPLETE
-│   │   WorkoutDashboardView (+ RoutineCardView, SessionRowView),
-│   │   CreateRoutineView (+ RoutineExerciseEditorView), ExercisePickerView
-│   │   (+ CreateCustomExerciseView), ActiveWorkoutView (+ ActiveExerciseCard,
-│   │   SetLogRow, RestTimerBar), WorkoutSummaryView, ExerciseDetailView,
-│   │   WorkoutHistoryView (+ SessionDetailView), WorkoutProgressView
-│   └── Settings/                  COMPLETE — SettingsView, ArchiveView
-│
-├── Services/
-│   ├── NotificationService.swift  WORKING for habits; todo path exists
-│   ├── ExerciseSeedData.swift     88-exercise seed library; idempotent
-│   ├── AppSettings.swift          units / appearance / default rest, over UserDefaults
-│   ├── DataExportService.swift    Codable JSON snapshot of the whole store
-│   └── DemoData.swift             DEBUG only; screenshot dataset
-│
-├── Components/
-│   ├── ProgressRingView.swift     reusable ring; used by dashboard summary
-│   └── EmptyStateView.swift
-│
-└── Extensions/
-    ├── Color+Hex.swift            Color(hex:) — used everywhere for habit colors
-    └── Date+Helpers.swift         startOfDay, isToday, relativeDescription, etc.
+│   ├── Habits/               dashboard, rings, detail, calendar, charts and timer
+│   ├── Todos/                GTD lists, projects, quick add and detail views
+│   ├── Workouts/             routines, active workout logging, history and progress
+│   ├── Onboarding/           first-run welcome
+│   └── Settings/             settings and archive management
+├── Services/                 notifications, seed data, settings, export and demo data
+├── Components/               shared rings, empty states and the quick-add button
+└── Extensions/               color and date helpers
 
-HabitForgeTests/
-└── HabitForgeTests.swift          Swift Testing suites over in-memory containers
-
-HabitForgeUITests/
-├── HabitForgeUITests.swift        tab / settings / quick-add smoke tests
-├── WorkoutFlowUITests.swift       end-to-end workout flow (self-contained)
-└── ScreenshotTests.swift          regenerates screenshots/ from DemoData
-
-Tools/
-├── make_icon.swift                CoreGraphics app-icon generator
-├── screenshots.sh                 runs ScreenshotTests and files the PNGs
-└── ci-pick-simulator.py           resolves a simulator name for CI
+HabitForgeTests/              Swift Testing suites over in-memory containers
+HabitForgeUITests/            smoke tests, end-to-end workout flow and screenshots
+Tools/                        icon generation, screenshot regeneration and CI helpers
 ```
 
 ---
 
-## 5. CONVENTIONS — FOLLOW THESE
+## 5. Conventions
 
 **Enums are stored as `String` / `Int` on the models, not as Swift enum types.**
 SwiftData `#Predicate` cannot filter on custom enums cleanly, so models store raw values
@@ -354,7 +295,7 @@ converts at the display and text-field boundary only. Never persist a converted 
 
 ---
 
-## 6. KNOWN GOTCHAS — THESE COST HOURS ALREADY
+## 6. Known gotchas
 
 1. **`.sheet(isPresented:)` + a separately-set item = blank form on first open.**
    Setting `itemToEdit = x` and `showingSheet = true` in the same frame loses the item.
@@ -454,6 +395,14 @@ converts at the display and text-field boundary only. Never persist a converted 
       written a new value. `testSwitchingWeightUnitSticksBothWays` asserts a round trip
       instead.
 
+18. **`runsForEachTargetApplicationUIConfiguration` leaves the device reconfigured.** The
+    Xcode template turns it on in `HabitForgeUITestsLaunchTests`, which reruns the launch
+    capture per UI configuration and leaves the last one applied. Serially, the next test
+    inherits it: in `CreateRoutineView` the "Add Exercise" row landed off-screen, and a
+    SwiftUI `List` drops off-screen rows from the accessibility tree, so the query found
+    nothing no matter how long it waited. It is now `false`. If you ever set it back, expect
+    `WorkoutFlowUITests` to fail in serial runs only.
+
 19. **`ForEach`'s `ChartContent` conformance leaks into files that never imported
     Charts.** Four views `import Charts`, and that extension becomes visible module-wide.
     Inside a `Section` nested in a `ForEach` over tuples, the compiler resolved the inner
@@ -463,17 +412,9 @@ converts at the display and text-field boundary only. Never persist a converted 
     `@ViewBuilder`-typed `rows(for:)` helper, which pins the builder. If a new
     `Section { ForEach ... }` starts failing this way, do the same.
 
-18. **`runsForEachTargetApplicationUIConfiguration` leaves the device reconfigured.** The
-    Xcode template turns it on in `HabitForgeUITestsLaunchTests`, which reruns the launch
-    capture per UI configuration and leaves the last one applied. Serially, the next test
-    inherits it: in `CreateRoutineView` the "Add Exercise" row landed off-screen, and a
-    SwiftUI `List` drops off-screen rows from the accessibility tree, so the query found
-    nothing no matter how long it waited. It is now `false`. If you ever set it back, expect
-    `WorkoutFlowUITests` to fail in serial runs only.
-
 ---
 
-## 7. BUILD & RUN
+## 7. Build and run
 
 Editing happens in any editor; **compiling only happens in Xcode.** After every code
 change the app must be rebuilt.
@@ -490,16 +431,16 @@ xcodebuild -project HabitForge.xcodeproj \
 For interactive testing: open `HabitForge.xcodeproj` in Xcode and press **⌘R**.
 Physical device used for testing is an iPhone; the simulator target is iPhone 17 Pro.
 
-**Workflow contract for the incoming agent:**
+When working in this repo:
+
 1. Read the relevant files before editing — do not write from this document alone.
 2. Make one coherent change at a time.
-3. Run `xcodebuild` and fix errors before reporting done.
-4. Summarise what changed, file by file.
-5. Update Section 3 of this file when a milestone moves from "not started" to "done".
+3. Run `xcodebuild` and fix errors before calling the change done.
+4. Update Section 3 when a milestone moves from "not started" to done.
 
 ---
 
-## 8. WORKOUTS MODULE — IMPLEMENTATION NOTES (was: full spec)
+## 8. Workouts module implementation notes
 
 The module is implemented; this section now documents how it fits together and how to
 regression-test it.
@@ -522,7 +463,7 @@ a session is one performance of it.
   `lastPerformedAt`, and hands the session back so the dashboard can present
   `WorkoutSummaryView` ~0.6s later (after the full-screen cover dismisses).
 
-### Acceptance check (run after any Workouts change)
+### Regression check (run after any Workouts change)
 Create a routine → add three exercises → start a workout → log sets → observe the rest
 timer (−15s/+15s/skip) → finish → see the summary with mood picker → open the same
 exercise from the picker and confirm its progress chart and history are populated →
@@ -536,12 +477,12 @@ start a second session and confirm the PREVIOUS column shows the first session's
 
 ---
 
-## 9. NEXT TASKS
+## 9. Next tasks
 
 In rough order:
 
 1. **Widgets** — Home Screen and Lock Screen widgets for today's habit rings and the next
-   workout. The most requested thing a tracker like this can have.
+   workout.
 2. **watchOS companion** — logging sets at the rack is the real use case.
 3. **JSON import** — the export format is versioned and documented; import is the other half.
 4. **Reps-based PRs / estimated 1RM** — PRs are weight-only today, deliberately.
@@ -550,7 +491,7 @@ In rough order:
 
 ---
 
-## 10. THINGS NOT TO DO
+## 10. Things not to do
 
 - Do not add CloudKit or Push Notification capabilities while on the free team.
 - Do not convert the model string fields to Swift enums without also rewriting every

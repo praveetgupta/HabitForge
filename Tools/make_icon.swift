@@ -7,7 +7,7 @@ import AppKit
 
 // HabitForge app icon generator.
 // Style: flat gradient ground + a single glyph.
-// Branding (HANDOFF §5): cool near-black ground, blue #0A84FF / #4DA3FF / #6FB4FF,
+// Branding (DEVELOPMENT.md §5): cool near-black ground, blue #0A84FF / #4DA3FF / #6FB4FF,
 // matching the accent colour and the progress rings inside the app.
 // Glyph: the app's signature progress ring with a gap, flame or serif-H in the centre.
 // Usage: swift Tools/make_icon.swift <output.png> <flame|monogram>

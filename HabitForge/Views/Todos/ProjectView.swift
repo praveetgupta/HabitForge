@@ -8,7 +8,7 @@ struct ProjectView: View {
     @State private var showingAddHeading = false
     @State private var newHeadingName = ""
 
-    /// Explicitly `@ViewBuilder`-typed rather than inlined — see HANDOFF gotcha #19:
+    /// Explicitly `@ViewBuilder`-typed rather than inlined — see DEVELOPMENT.md gotcha #19:
     /// `ForEach`'s `ChartContent` conformance leaks module-wide from the views that
     /// `import Charts`, and a `ForEach` inside a `Section` inside another `ForEach`
     /// resolves against `ChartContentBuilder`, which will not build for iOS 17.
