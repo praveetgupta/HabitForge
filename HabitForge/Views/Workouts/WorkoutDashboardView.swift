@@ -103,7 +103,7 @@ struct WorkoutDashboardView: View {
                     viewModel?.fetchRoutines()
                 }
             }
-            // Two-sheet rule (HANDOFF §6.1): isPresented for "new", item for "edit".
+            // Two-sheet rule (DEVELOPMENT.md §6.1): isPresented for "new", item for "edit".
             .sheet(isPresented: $showingCreateRoutine) {
                 if let vm = viewModel {
                     CreateRoutineView(viewModel: vm)

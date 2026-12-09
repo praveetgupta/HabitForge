@@ -4,7 +4,7 @@ import XCTest
 /// exposes its real controls. Self-contained — assumes no pre-existing data.
 ///
 /// SwiftUI renders a `Picker` in a `List` as a button labelled "Title, Selection", so rows
-/// are matched by prefix rather than exact label (HANDOFF gotcha #13).
+/// are matched by prefix rather than exact label (DEVELOPMENT.md gotcha #13).
 final class HabitForgeUITests: XCTestCase {
 
     override func setUpWithError() throws {

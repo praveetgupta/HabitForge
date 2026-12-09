@@ -37,7 +37,7 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 
 ## Features
 
-### 🔥 Habits — streaks, rings and heatmaps
+### Habits — streaks, rings and heatmaps
 
 - **Build** habits (do the thing) and **Break** habits (avoid the thing)
 - Three tracking modes: a simple tap-to-complete toggle, a **counter** (8 glasses of water),
@@ -49,7 +49,7 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 - Per-day notes and mood, pause/resume, archive and restore
 - Local notification reminders, scheduled per weekday
 
-### ✅ Todos — a full GTD workflow
+### Todos — a full GTD workflow
 
 - The complete flow: **Inbox → Today → Upcoming → Anytime → Someday → Logbook**
 - A two-date model that separates *when you plan to start* from a hard *deadline*
@@ -60,7 +60,7 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 - Tags, priority flags, an evening section, swipe actions, drag-to-reorder and search
 - Todos scheduled for a past date are promoted into Today automatically
 
-### 🏋️ Workouts — routines, PRs and progressive overload
+### Workouts — routines, PRs and progressive overload
 
 - **No fixed splits.** Build any routine you want: PPL, Upper/Lower, full body, a five-day
   bro split — a routine is a template, a session is one performance of it
@@ -75,12 +75,12 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 - Post-session summary with mood, per-exercise weight and volume charts, session history
   grouped by month, and an 8-week volume trend
 
-### ⚙️ Everywhere
+### Everywhere
 
 - **kg / lb** — weights are stored in kilograms and converted only for display and entry
 - Dark, light or system appearance
-- **Export everything to JSON** — a documented, readable format, because local-only data
-  deserves a way out
+- **Export everything to JSON** — a documented, readable format, so local-only data is
+  not locked in
 - Archive for retired habits and routines, with restore or permanent delete
 - A first-run welcome that explains the three modules — and only shows once
 - Accessibility labels throughout; VoiceOver can drive a whole workout
@@ -99,8 +99,8 @@ third-party SDK of any kind — the entire app is Apple's own frameworks.
 Views own the `@Query` so SwiftData drives live updates, then push results into view models;
 view models are `@Observable` classes built with a `ModelContext`. Enum-like fields are stored
 as raw strings because SwiftData's `#Predicate` cannot filter cleanly on custom enums — the
-canonical value lists live in [HANDOFF.md](HANDOFF.md), which is worth reading before you
-change a model.
+valid values are listed in [DEVELOPMENT.md](DEVELOPMENT.md); read that before changing
+a model.
 
 ```
 HabitForge/
@@ -152,7 +152,7 @@ xcodebuild test -project HabitForge.xcodeproj -scheme HabitForge \
 
 ## Regenerating the screenshots
 
-The screenshots above are generated, not curated. `DemoData` seeds a fixed dataset when the
+The screenshots above are reproducible. `DemoData` seeds a fixed dataset when the
 app is launched with `-HabitForgeDemoData` (DEBUG builds only), and a UI test walks the app
 capturing each screen:
 
@@ -179,16 +179,11 @@ swift Tools/make_icon.swift HabitForge/Assets.xcassets/AppIcon.appiconset/AppIco
 ## Contributing
 
 Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-[HANDOFF.md](HANDOFF.md) documents the conventions and the gotchas that have already cost
-someone hours; skimming it first will save you time.
+[DEVELOPMENT.md](DEVELOPMENT.md) documents the conventions and the gotchas that have
+already cost someone hours; skimming it first will save you time.
 
 ## License
 
 Licensed under the Apache License 2.0 — see [LICENSE](LICENSE).
 
----
 
-<sub>Keywords: iOS habit tracker, SwiftUI habit tracker app, SwiftData example app, GTD task
-manager iOS, Things 3 alternative open source, Strong app alternative, open source workout
-tracker iOS, gym log app SwiftUI, streak tracker, progressive overload tracker, Swift Charts
-example, MVVM SwiftUI architecture, offline-first iOS app, no-tracking productivity app.</sub>

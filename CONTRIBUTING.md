@@ -4,8 +4,8 @@ Thanks for taking an interest. Bug reports, feature ideas and pull requests are 
 
 ## Before you start
 
-Read **[HANDOFF.md](HANDOFF.md)** first. It documents the project's conventions and a list of
-gotchas that have already cost real debugging time — the string-typed enum fields, the
+Read **[DEVELOPMENT.md](DEVELOPMENT.md)** first. It documents the project's conventions and a
+list of gotchas that have already cost real debugging time — the string-typed enum fields, the
 weekday remapping, the two-sheet rule, and why some code that looks simplifiable is not.
 
 ## Getting set up
@@ -43,7 +43,7 @@ The build is warning-free today; please keep it that way.
 - **Comment the *why*, not the *what*.** The existing comments explain non-obvious decisions
   (why a `try?` is there, why a binding is written the long way). Follow that.
 - **Enum-like model fields are stored as `String`.** Match the exact casing listed in
-  HANDOFF.md §5. A typo fails silently at runtime.
+  DEVELOPMENT.md §5. A typo fails silently at runtime.
 - **Weights are stored in kilograms.** `WeightUnit` converts for display and entry only —
   never write a converted value into a model.
 - **Add tests for behaviour.** View model logic, conversions and data transformations belong

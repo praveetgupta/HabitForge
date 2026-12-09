@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] I read the relevant part of [HANDOFF.md](../HANDOFF.md)
+- [ ] I read the relevant part of [DEVELOPMENT.md](../DEVELOPMENT.md)
 - [ ] The build passes with no new warnings
 - [ ] `-only-testing:HabitForgeTests` passes
 - [ ] New behaviour has tests

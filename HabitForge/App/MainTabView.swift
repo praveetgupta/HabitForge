@@ -53,7 +53,7 @@ struct MainTabView: View {
             // The view model is built up front, below. Creating it inside the button action
             // set `todoViewModel` and `showingGlobalQuickAdd` in the same frame, so this
             // closure captured a nil view model and the sheet came up empty — the two-sheet
-            // rule in HANDOFF gotcha #1, in a different disguise.
+            // rule in DEVELOPMENT.md gotcha #1, in a different disguise.
             QuickAddView(viewModel: quickAddViewModel(), defaultDestination: .inbox)
         }
         // Onboarding sits above the tabs on first launch only. The system permission
